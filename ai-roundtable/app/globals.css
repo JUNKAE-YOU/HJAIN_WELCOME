@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+/* 레이어에 넣어야 아래 components 스타일이 이긴다. */
+@import "highlight.js/styles/github.css" layer(base);
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 바탕은 무채색에 가깝게 두고, 색은 발언자를 구분할 때만 쓴다. */
+  --color-ink: #16202c;
+  --color-muted: #586575;
+  --color-line: #d7dee6;
+  --color-mist: #edf1f5;
+  --color-claude: #b8460e;
+  --color-claude-wash: #fdeee4;
+  --color-gemini: #2257d0;
+  --color-gemini-wash: #e8effd;
+  --color-danger: #b3192e;
+}
+
+@layer base {
+  :root { color-scheme: light; }
+  body { background: #fff; color: var(--color-ink); word-break: keep-all; overflow-wrap: anywhere; }
+  button:not(:disabled), select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+}
+
+@layer components {
+  .select {
+    appearance: none;
+    padding-right: 2.1rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23586575' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.7rem center;
+  }
+
+  .prose-chat { line-height: 1.7; max-width: 72ch; }
+  .prose-chat > :first-child { margin-top: 0; }
+  .prose-chat > :last-child { margin-bottom: 0; }
+  .prose-chat :where(p, ul, ol, blockquote, .code-block, .table-wrap) { margin-block: 0.75em; }
+  .prose-chat :is(h1, h2, h3, h4) { font-weight: 700; line-height: 1.35; margin: 1.4em 0 0.5em; }
+  .prose-chat h1 { font-size: 1.3em; }
+  .prose-chat h2 { font-size: 1.17em; }
+  .prose-chat ul { list-style: disc; padding-left: 1.4em; }
+  .prose-chat ol { list-style: decimal; padding-left: 1.6em; }
+  .prose-chat li { margin-block: 0.25em; }
+  .prose-chat li > :is(p, ul, ol) { margin-block: 0.25em; }
+  .prose-chat .contains-task-list { list-style: none; padding-left: 0.2em; }
+  .prose-chat a { text-decoration: underline; text-underline-offset: 3px; }
+  .prose-chat blockquote { border-left: 3px solid var(--color-line); padding-left: 0.9em; color: var(--color-muted); }
+  .prose-chat hr { border-color: var(--color-line); margin-block: 1.4em; }
+  .prose-chat :not(pre) > code { background: var(--color-mist); border-radius: 4px; padding: 0.12em 0.36em; font-size: 0.88em; }
+  .prose-chat pre { overflow-x: auto; padding: 0.85em 1em; font-size: 0.85em; line-height: 1.6; word-break: normal; overflow-wrap: normal; }
+  .prose-chat .hljs { background: transparent; padding: 0; }
+  /* 기본 주황색은 흰 바탕에서 대비가 부족하다. */
+  .prose-chat .hljs :is(.hljs-built_in, .hljs-symbol) { color: #8a4b00; }
+  .prose-chat .table-wrap { overflow-x: auto; }
+  .prose-chat table { border-collapse: collapse; font-size: 0.93em; }
+  .prose-chat :is(th, td) { border: 1px solid var(--color-line); padding: 0.4em 0.75em; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .prose-chat th { background: var(--color-mist); font-weight: 600; }
+}
+
+/* 지금 발언 중인 AI의 표식에만 쓰는 움직임 */
+@keyframes speaking { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 22%, transparent); } }
+.speaking { animation: speaking 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
