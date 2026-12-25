@@ -2,7 +2,7 @@ import { buildPrompt, createLabelStripper } from "./context.ts";
 import { getModels } from "./models.ts";
 import { claude } from "./providers/claude.ts";
 import { gemini } from "./providers/gemini.ts";
-import { ReplyError, type Provider } from "./providers/provider.ts";
+import { ReplyError, isHosted, type Provider } from "./providers/provider.ts";
 import type { AiId, ChatRequest } from "./types.ts";
 
 export { ReplyError };
@@ -14,7 +14,10 @@ export const hasKey = (ai: AiId): boolean => Boolean(process.env[KEY_ENV[ai]]?.t
 
 /** 키와 모델을 확인하고 실제로 쓸 모델을 돌려준다. 빈 문자열이면 기본 모델. */
 export function resolveModel(ai: AiId, requested: string): string {
-  if (!hasKey(ai)) throw new ReplyError(503, `${KEY_ENV[ai]}가 없습니다. .env.local에 키를 넣고 다시 실행하세요.`);
+  if (!hasKey(ai)) {
+    const fix = isHosted() ? "Vercel 프로젝트의 환경 변수에 추가하고 다시 배포하세요." : ".env.local에 키를 넣고 다시 실행하세요.";
+    throw new ReplyError(503, `${KEY_ENV[ai]}가 없습니다. ${fix}`);
+  }
   const models = getModels(ai);
   const model = requested || models[0].id;
   if (!models.some((m) => m.id === model))

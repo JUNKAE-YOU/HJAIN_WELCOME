@@ -1,5 +1,6 @@
 import { handleChat } from "@/lib/chat-route";
 
-export const maxDuration = 800;
+// Vercel Hobby 요금제의 최댓값(초)
+export const maxDuration = 300;
 
 export const POST = (request: Request) => handleChat(request, "gemini");

@@ -1,5 +1,9 @@
+import { isHosted } from "./providers/provider.ts";
 import { ReplyError, resolveModel, streamReply } from "./reply.ts";
 import { MAX_TURNS, type AiId, type ChatRequest, type StreamEvent, type Turn } from "./types.ts";
+
+// Vercel은 maxDuration(300초)이 지나면 응답을 그대로 끊는다. 그 전에 멈춰 이유를 알린다.
+const HOSTED_LIMIT_MS = 285_000;
 
 const fail = (status: number, message: string) => Response.json({ message }, { status });
 
@@ -49,6 +53,12 @@ export async function handleChat(request: Request, ai: AiId): Promise<Response> 
       const send = (event: StreamEvent) => {
         if (!upstream.signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
+      const limit = isHosted()
+        ? setTimeout(() => {
+            send({ type: "error", message: "답변 시간 제한(약 5분)에 닿아 여기서 끊겼습니다. 과제를 나누거나 더 빠른 모델로 다시 시도하세요." });
+            abort();
+          }, HOSTED_LIMIT_MS)
+        : undefined;
       try {
         const chunks = streamReply(ai, body, upstream.signal);
         let next = await chunks.next();
@@ -63,6 +73,7 @@ export async function handleChat(request: Request, ai: AiId): Promise<Response> 
           send({ type: "error", message: error instanceof ReplyError ? error.message : "서버에서 오류가 났습니다. 다시 시도하세요." });
         }
       } finally {
+        clearTimeout(limit);
         request.signal.removeEventListener("abort", abort);
         try {
           controller.close();

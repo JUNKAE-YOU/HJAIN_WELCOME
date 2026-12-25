@@ -95,7 +95,10 @@ export function ChatApp() {
   const scrollToEnd = useCallback(() => {
     const el = scroller.current;
     // 빈 방의 안내는 첫 줄부터 보여 준다.
-    if (el) el.scrollTop = empty ? 0 : el.scrollHeight;
+    if (el) {
+      el.scrollTop = empty ? 0 : el.scrollHeight;
+      lastTop.current = el.scrollTop;
+    }
     pinned.current = true;
     setAtBottom(true);
   }, [empty]);
@@ -103,7 +106,9 @@ export function ChatApp() {
   useLayoutEffect(scrollToEnd, [roomId, scrollToEnd]);
   // 맨 아래를 보고 있을 때만 새 글을 따라간다.
   useLayoutEffect(() => {
-    if (pinned.current) scrollToEnd();
+    // 스크롤 이벤트가 도착하기 전이라도 사용자가 올렸다면 끌어내리지 않는다.
+    const movedUp = scroller.current && scroller.current.scrollTop < lastTop.current - 1;
+    if (pinned.current && !movedUp) scrollToEnd();
   }, [room?.messages, scrollToEnd]);
   // 입력창이 커지거나 화면 폭이 바뀌어도 마지막 줄이 가려지지 않게 한다.
   useEffect(() => {
@@ -174,8 +179,10 @@ export function ChatApp() {
 
         {missingKeys.length > 0 && (
           <p className="border-b border-line bg-mist px-4 py-2.5 text-sm sm:px-6">
-            {missingKeys.map((ai) => AI_NAME[ai]).join(", ")} API 키가 없어 답변을 받을 수 없습니다. <strong>.env.local</strong>에{" "}
-            {missingKeys.map((ai) => (ai === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY")).join(", ")}를 넣고 서버를 다시 시작하세요.
+            {missingKeys.map((ai) => AI_NAME[ai]).join(", ")} API 키가 없어 답변을 받을 수 없습니다.{" "}
+            <strong>{config?.hosted ? "Vercel 프로젝트의 환경 변수" : ".env.local"}</strong>에{" "}
+            {missingKeys.map((ai) => (ai === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY")).join(", ")}를 넣고{" "}
+            {config?.hosted ? "다시 배포하세요." : "서버를 다시 시작하세요."}
           </p>
         )}
         {table.problem && (
@@ -238,7 +245,7 @@ export function ChatApp() {
             draft={draft}
             onDraft={setDraft}
             onChange={change}
-            onSend={(text) => { pinned.current = true; send(room.id, text); }}
+            onSend={(text) => { scrollToEnd(); send(room.id, text); }}
             onStop={() => table.stop(room.id)}
           />
         </div>

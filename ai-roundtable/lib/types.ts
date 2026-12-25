@@ -54,6 +54,8 @@ export interface ModelOption {
 export interface ServerConfig {
   models: Record<AiId, ModelOption[]>;
   hasKey: Record<AiId, boolean>;
+  /** Vercel에 배포되어 있는지. 키를 고치는 방법을 다르게 안내한다. */
+  hosted: boolean;
 }
 
 export interface TranscriptEntry {

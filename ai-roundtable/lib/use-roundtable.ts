@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { streamChat } from "./chat-client.ts";
+import { ConnectionLost, loadConfig, streamChat } from "./chat-client.ts";
 import { toTranscript } from "./context.ts";
 import { planReplies, planRetry, runPlan, type Plan, type Step, type StepOutcome } from "./orchestrator.ts";
 import { DEFAULT_TITLE, createRoom, loadActiveId, loadRooms, removeRoom, saveActiveId, saveRoom, titleFrom, watchRooms } from "./storage.ts";
@@ -87,13 +87,12 @@ export function useRoundtable() {
     const last = loadActiveId();
     commit(initial);
     setActiveId((initial.find((r) => r.id === last) ?? initial[0]).id);
-    fetch("/api/config")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((loaded: ServerConfig) => {
+    loadConfig()
+      .then((loaded) => {
         configRef.current = loaded;
         setConfig(loaded);
       })
-      .catch(() => setProblem("서버 설정을 불러오지 못했습니다. 개발 서버가 실행 중인지 확인하고 새로고침하세요."));
+      .catch((error: Error) => setProblem(error.message));
     // 다른 탭에서 바뀐 방을 옛 내용으로 덮어쓰지 않도록 따라 읽는다.
     const unwatch = watchRooms((id, room) => {
       if (runsRef.current[id]) return;
@@ -184,16 +183,14 @@ export function useRoundtable() {
         return "done";
       } catch (error) {
         clearTimeout(timer);
-        const offline = error instanceof TypeError;
         // 새로고침하면 연결이 끊긴 직후에 화면이 닫힌다. 잠깐 기다려 실제 연결 오류와 구분한다.
-        if (offline) await new Promise((resolve) => setTimeout(resolve, 100));
+        if (error instanceof ConnectionLost) await new Promise((resolve) => setTimeout(resolve, 100));
         if (signal.aborted) {
           // 새 글자를 받기 전에 멈췄다면 다시 받기 전의 답변으로 되돌린다.
           patchMessage(roomId, message.id, text.trim() ? { text, status: "stopped" } : (previous ?? null));
           return "stopped";
         }
-        const detail = offline ? "서버에 연결하지 못했습니다. 개발 서버가 실행 중인지 확인하세요." : (error as Error).message;
-        patchMessage(roomId, message.id, { text: text || (previous?.text ?? ""), status: "error", error: detail });
+        patchMessage(roomId, message.id, { text: text || (previous?.text ?? ""), status: "error", error: (error as Error).message });
         return "error";
       }
     },
